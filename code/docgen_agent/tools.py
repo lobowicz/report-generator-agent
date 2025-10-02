@@ -12,8 +12,8 @@ _LOGGER = logging.getLogger(__name__)
 
 tavily_client = AsyncTavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 INCLUDE_RAW_CONTENT = False
-MAX_TOKENS_PER_SOURCE = 1000
-MAX_RESULTS = 2
+MAX_TOKENS_PER_SOURCE = 2000
+MAX_RESULTS = 5
 SEARCH_DAYS = 30
 
 
@@ -80,7 +80,7 @@ def _deduplicate_and_format_sources(
 @tool(parse_docstring=True)
 async def search_tavily(
     queries: list[str],
-    topic: Literal["general", "news", "finance"] = "news",
+    topic: Literal["general", "news", "finance"] = "general",
 ) -> str:
     """Search the web using the Tavily API.
 
@@ -108,6 +108,7 @@ async def search_tavily(
                 tavily_client.search(
                     query,
                     max_results=MAX_RESULTS,
+                    include_answer="advanced",
                     include_raw_content=INCLUDE_RAW_CONTENT,
                     topic=topic,
                     days=days,  # type: ignore[arg-type]

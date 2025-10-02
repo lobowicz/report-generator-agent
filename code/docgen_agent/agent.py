@@ -16,19 +16,26 @@ from langgraph.graph.message import add_messages
 from pydantic import BaseModel
 
 from . import author, researcher
-from .prompts import report_planner_instructions
 from .json_utils import parse_json_response
+from .prompts import report_planner_instructions
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_LLM_RETRIES = 3
-_QUERIES_PER_SECTION = 5
+_QUERIES_PER_SECTION = 10
 _THROTTLE_LLM_CALLS = os.getenv("THROTTLE_LLM_CALLS", "0")
+
+# llm = ChatNVIDIA(
+#     base_url="https://openrouter.ai/api/v1",
+#     model="nvidia/nemotron-nano-9b-v2",
+#     temperature=0.0,
+#     api_key=os.getenv("OPENROUTER_API_KEY"),
+# )
 
 llm = ChatNVIDIA(
     base_url="https://openrouter.ai/api/v1",
-    model="nvidia/nemotron-nano-9b-v2", 
+    model="x-ai/grok-4-fast:free",
     temperature=0.0,
-    api_key=os.getenv("OPENROUTER_API_KEY")
+    api_key=os.getenv("OPENROUTER_API_KEY"),
 )
 
 
@@ -68,15 +75,18 @@ async def report_planner(state: AgentState, config: RunnableConfig):
         topic=state.topic,
         report_structure=state.report_structure,
     )
-    
+
     for count in range(_MAX_LLM_RETRIES):
         # Use only system and user messages for report planning to avoid confusion from conversation history
         messages = [
-            {"role": "system", "content": "/no_think You are a report planner. Respond only with valid JSON in the requested format."},
-            {"role": "user", "content": user_prompt}
+            {
+                "role": "system",
+                "content": "/no_think You are a report planner. Respond only with valid JSON in the requested format.",
+            },
+            {"role": "user", "content": user_prompt},
         ]
         response = await llm.ainvoke(messages, config)
-        
+
         if response and response.content:
             try:
                 # Parse JSON response into Report model
@@ -84,12 +94,14 @@ async def report_planner(state: AgentState, config: RunnableConfig):
                 state.report_plan = parsed_report
                 return state
             except ValueError as e:
-                _LOGGER.warning("Failed to parse JSON response on attempt %d: %s", count + 1, e)
+                _LOGGER.warning(
+                    "Failed to parse JSON response on attempt %d: %s", count + 1, e
+                )
                 if count == _MAX_LLM_RETRIES - 1:
                     _LOGGER.error("Raw response was: %s", response.content)
         else:
             _LOGGER.warning("Empty response on attempt %d", count + 1)
-        
+
         _LOGGER.debug(
             "Retrying LLM call. Attempt %d of %d", count + 1, _MAX_LLM_RETRIES
         )
@@ -132,14 +144,17 @@ async def section_author_orchestrator(state: AgentState, config: RunnableConfig)
         index = section["index"]
         content = section["section"].content
         section_name = state.report_plan.sections[index].name
-        
+
         # Debug: Log section content details
         _LOGGER.info("Finished section: %s", section_name)
         _LOGGER.info("Section content length: %d characters", len(content))
         if "Note: The actual section content will be drafted" in content:
             _LOGGER.warning("Section '%s' contains placeholder content!", section_name)
-        _LOGGER.info("Section content preview: %s", content[:200] + "..." if len(content) > 200 else content)
-        
+        _LOGGER.info(
+            "Section content preview: %s",
+            content[:200] + "..." if len(content) > 200 else content,
+        )
+
         state.report_plan.sections[index].content = content
 
     return state

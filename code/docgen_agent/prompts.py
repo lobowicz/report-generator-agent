@@ -1,10 +1,10 @@
 """
-Prompts for the report generation agent.
+Prompts for the primary source analysis generation agent.
 """
 
 from typing import Final
 
-report_planner_instructions = """You are an expert technical writer. You must create a report structure and return it in JSON format.
+report_planner_instructions = """You are an expert technical and analytical writer. You must create a report structure and return it in JSON format.
 
 TOPIC: {topic}
 
@@ -52,7 +52,9 @@ RESPOND ONLY WITH THE JSON - NO OTHER TEXT."""
 
 ###############################################################################
 
-research_prompt: Final[str] = """
+research_prompt: Final[
+    str
+] = """
 Your goal is to generate targeted web search queries that will gather comprehensive
 information for writing a technical report section.
 
@@ -74,7 +76,9 @@ Your queries should be:
 
 ###############################################################################
 
-section_research_prompt: Final[str] = """
+section_research_prompt: Final[
+    str
+] = """
 Your goal is to generate targeted web search queries that will gather comprehensive
 information for writing a specific section of a technical report.
 
@@ -93,7 +97,9 @@ Your queries should:
 Make sure your queries are specific enough to avoid generic results but comprehensive enough to cover all aspects needed for this section.
 """
 
-section_writing_prompt: Final[str] = """
+section_writing_prompt: Final[
+    str
+] = """
 You are an expert technical writer. You must write a complete section of a technical report.
 
 REPORT TOPIC: {overall_topic}

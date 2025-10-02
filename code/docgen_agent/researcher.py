@@ -1,5 +1,6 @@
-import os, json
+import json
 import logging
+import os
 from typing import Annotated, Any, Sequence
 
 from langchain_core.runnables import RunnableConfig
@@ -14,11 +15,17 @@ from .prompts import research_prompt
 _LOGGER = logging.getLogger(__name__)
 _MAX_LLM_RETRIES = 3
 
+# llm = ChatNVIDIA(
+#     base_url="https://openrouter.ai/api/v1",
+#     model="nvidia/nemotron-nano-9b-v2",
+#     temperature=0.0,
+#     api_key=os.getenv("OPENROUTER_API_KEY")
+# )
 llm = ChatNVIDIA(
     base_url="https://openrouter.ai/api/v1",
-    model="nvidia/nemotron-nano-9b-v2", 
+    model="x-ai/grok-4-fast:free",
     temperature=0.0,
-    api_key=os.getenv("OPENROUTER_API_KEY")
+    api_key=os.getenv("OPENROUTER_API_KEY"),
 )
 llm_with_tools = llm.bind_tools([tools.search_tavily])
 
@@ -60,7 +67,10 @@ async def call_model(
     )
 
     for count in range(_MAX_LLM_RETRIES):
-        messages = [{"role": "system", "content": "/no_think"}, {"role": "user", "content": user_prompt}] + list(state.messages)
+        messages = [
+            {"role": "system", "content": "/no_think"},
+            {"role": "user", "content": user_prompt},
+        ] + list(state.messages)
         response = await llm_with_tools.ainvoke(messages, config)
 
         if response:
